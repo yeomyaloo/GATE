@@ -13,9 +13,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@mantine/charts": "9.7.5",
-    "@mantine/core": "9.7.5",
-    "@mantine/hooks": "9.7.5",
+    "@mantine/charts": "9.8.0",
+    "@mantine/core": "9.8.0",
+    "@mantine/hooks": "9.8.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "19.3.1",
@@ -24,10 +24,10 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.2.1",
-    "playwright": "1.65.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "playwright": "1.65.1",
     "typescript": "7.0.2",
-    "vite": "8.3.6"
+    "vite": "8.3.8"
   },
   "overrides": {
     "@reduxjs/toolkit": "2.13.0",
