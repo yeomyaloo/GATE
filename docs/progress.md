@@ -86,6 +86,10 @@ gate-pkg는 "새로 들어오는 순간"만 검사한다. 이미 들어와 있�
   - CI `compose-smoke`는 실행기에서 **캐시된 Gradle**(setup-gradle)로 gate-server·gate-lab jar를 먼저 만들고(화면 빌드 포함), 이미지는 `ci-jars/`의 jar를 **복사만** 한다. 이미지 빌드가 Maven 중앙 저장소에 접속하지 않는다
   - Dockerfile에 `JAR_SOURCE` 인자 추가: `build`(기본, 로컬 `docker compose up --build`는 그대로 이미지 안에서 처음부터 빌드) / `prebuilt`(CI). compose는 `GATE_JAR_SOURCE` 환경 변수로 고른다
   - 매주 정기 실행만 이미지 안에서 처음부터 빌드해 Dockerfile 자체도 계속 검증한다. 재시도 반복은 그대로 둔다
+- **2주차 PR 병합 (2026-12-09, 사용자 요청):** 429 수정 뒤 5개 모두 검사 통과
+  - 병합 4개: #11(redis 8.10.2→8.10.3), #13(actions/setup-java), #17(Gradle 묶음: Spring Boot 4.1.2→4.2.0, Anthropic SDK 3.6.0→3.14.0(2026-11-24 공개), Gradle 9.9.0→9.9.2(체크섬이 공식 값과 일치), OWASP Sanitizer 20261110.1), #18(npm 묶음 7개: Mantine 9.8.2, recharts 3.11.0, Vite 8.3.8, Playwright 1.65.1 등)
+  - **#16 보류:** 처음엔 postgres 18.6→18.7이었으나, Dependabot이 다시 맞추면서 같은 18.6 태그의 새 빌드 digest로 바뀌었다(18.7 태그가 2026-12-08에 다시 올라와 14일이 안 됐기 때문으로 보임). digest는 Docker Hub 공식 18.6 값(2026-11-11)과 일치. 승인받은 내용과 달라 사용자 확인을 기다린다
+  - 병합 뒤 main CI 성공(Spring Boot 4.2.0으로 테스트·compose·데모·화면 테스트 모두 통과), Gradle이 고른 Java 의존성 188개 OSV 재검사 0건, 대시보드 `npm audit` 0건
 
 ### 다음 할 일
 남은 선택 작업: 4단계 AI 측정(사용자 API 키 준비 시)
