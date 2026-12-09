@@ -2,11 +2,11 @@
 # Spring Boot BOM이 관리하는 라이브러리(JUnit, Flyway, PostgreSQL 드라이버, Testcontainers 등)는
 # 아래 spring-boot 버전에 따라 함께 고정된다.
 [versions]
-spring-boot = "4.1.2"
+spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
 # gate-prompt (5단계). 추가 전 확인: 공식 저장소(JSQLParser·OWASP 조직), deps.dev 알려진 취약점 없음, 공개 2주 이상
 jsqlparser = "5.4"
-owasp-html-sanitizer = "20261107.1"
+owasp-html-sanitizer = "20261110.1"
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
