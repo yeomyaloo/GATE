@@ -36,6 +36,9 @@ services:
     build:
       context: .
       dockerfile: gate-server/Dockerfile
+      args:
+        # build(기본): 이미지 안에서 빌드. prebuilt: ci-jars/의 jar를 복사 (CI 전용, Dockerfile 주석 참고)
+        JAR_SOURCE: ${GATE_JAR_SOURCE:-build}
     environment:
       GATE_DB_URL: jdbc:postgresql://db:5432/${GATE_DB_NAME}
       GATE_DB_USER: ${GATE_DB_USER}
@@ -63,6 +66,8 @@ services:
     build:
       context: .
       dockerfile: gate-lab/Dockerfile
+      args:
+        JAR_SOURCE: ${GATE_JAR_SOURCE:-build}
     image: gate-lab:local
     environment:
       SPRING_PROFILES_ACTIVE: vulnerable
@@ -82,6 +87,8 @@ services:
     build:
       context: .
       dockerfile: gate-lab/Dockerfile
+      args:
+        JAR_SOURCE: ${GATE_JAR_SOURCE:-build}
     image: gate-lab:local
     environment:
       SPRING_PROFILES_ACTIVE: fixed

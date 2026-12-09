@@ -205,8 +205,32 @@ jobs:
           echo "::add-mask::$pw"
           sed -i "s/^GATE_LAB_DEMO_PASSWORD=.*/GATE_LAB_DEMO_PASSWORD=$pw/" .env
 
-      # 이미지 안에서 Gradle이 빈 캐시로 의존성을 받는다. Maven 중앙 저장소가 가끔 요청을 제한(429)해 빌드가 실패하므로
-      # 잠시 기다렸다가 다시 시도한다(최대 3번, 2026-11-22 CI에서 확인). 빌드가 아닌 실패(헬스체크 등)도 같은 방식으로 드러난다
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.2"
+
+      # 이미지 안의 Gradle은 빈 캐시로 의존성을 전부 받다가 Maven 중앙 저장소의 요청 제한(429)에 자주 걸렸다
+      # (재시도 3번도 모두 실패, 2026-12-07 PR #16). 그래서 jar를 실행기에서 캐시된 Gradle로 미리 만들고
+      # 이미지는 복사만 한다(JAR_SOURCE=prebuilt). 매주 정기 실행만 이미지 안에서 처음부터 빌드해 Dockerfile 자체도 검증한다
+      - name: Build jars on the runner (cached Gradle)
+        if: github.event_name != 'schedule'
+        run: |
+          (cd dashboard && npm ci && npm run build)
+          mkdir -p gate-server/src/main/resources/static
+          cp -R dashboard/dist/. gate-server/src/main/resources/static/
+          ./gradlew --no-daemon :gate-server:bootJar :gate-lab:bootJar -x test
+          mkdir -p ci-jars
+          cp gate-server/build/libs/gate-server.jar gate-lab/build/libs/gate-lab.jar ci-jars/
+          echo "GATE_JAR_SOURCE=prebuilt" >> "$GITHUB_ENV"
+
+      # 빌드가 아닌 일시적 실패(헬스체크 지연, 정기 실행의 이미지 안 빌드 429 등)에 대비해 잠시 기다렸다가 다시 시도한다(최대 3번)
       - name: docker compose up (wait for healthy)
         run: |
           for attempt in 1 2 3; do
@@ -268,13 +292,6 @@ jobs:
           grep -q '^127.0.0.1:8081$' /tmp/port.txt
 
       # 3단계 완료 기준: gate-authz가 실제 네트워크로 실습장을 검사하고, 결과를 gate-server에 저장한다
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-
       - name: gate-authz finds IDOR on the vulnerable lab and stores results in gate-server
         run: |
           ./gradlew :gate-authz:cliJar --no-daemon -q
@@ -326,10 +343,6 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/semgrep"
           "$RUNNER_TEMP/semgrep/bin/pip" install -q -r gate-review/semgrep/requirements.txt
           GATE_SEMGREP="$RUNNER_TEMP/semgrep/bin/semgrep" scripts/demo.sh
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24.22.2"
 
       # 대시보드 화면 테스트 + 자동 캡처 (Playwright, 버전 고정·gate-pkg 검사 완료). 근거에 든 공격 문자열이 글자로만 보이는지 확인
       - name: Dashboard screen test and screenshots

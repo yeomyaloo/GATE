@@ -1,6 +1,10 @@
 # syntax=docker/dockerfile:1
 # 베이스 이미지는 태그 + digest로 고정한다 (재현 가능한 빌드, 공급망 변조 방지).
 # 빌드 컨텍스트는 저장소 루트다 (docker-compose.yml 참고).
+# JAR_SOURCE=build(기본): 이미지 안에서 화면과 jar를 처음부터 빌드한다.
+# JAR_SOURCE=prebuilt: 밖에서 미리 만든 ci-jars/gate-server.jar(화면 포함)를 복사만 한다.
+#   CI가 캐시된 Gradle로 jar를 만들어 Maven 중앙 저장소 요청 제한(429)을 피하는 데 쓴다.
+ARG JAR_SOURCE=build
 
 # 1) 대시보드 화면 빌드 (node:24.22.2-alpine3.24). lock 파일 그대로 설치(npm ci), 설치 스크립트는 실행하지 않는다(.npmrc)
 FROM node@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8 AS dashboard
@@ -27,12 +31,18 @@ COPY gate-authz/build.gradle.kts ./gate-authz/
 COPY gate-review/build.gradle.kts ./gate-review/
 COPY gate-license/build.gradle.kts ./gate-license/
 COPY gate-prompt/build.gradle.kts ./gate-prompt/
-RUN chmod +x gradlew && ./gradlew --no-daemon :gate-server:bootJar -x test
+RUN chmod +x gradlew && ./gradlew --no-daemon :gate-server:bootJar -x test     && mkdir /out && cp gate-server/build/libs/gate-server.jar /out/app.jar
+
+FROM scratch AS prebuilt
+COPY ci-jars/gate-server.jar /out/app.jar
+
+# 선택한 쪽 단계만 빌드된다 (BuildKit은 쓰지 않는 단계를 건너뛴다)
+FROM ${JAR_SOURCE} AS jar
 
 FROM eclipse-temurin:17.0.21_9-jre-alpine-3.24@sha256:e2ba4e947bd5e236a9866fbdda03e4936036cb9e9d16ea0d84d103d6634a5c21
 RUN addgroup -S gate && adduser -S gate -G gate
 WORKDIR /app
-COPY --from=build /workspace/gate-server/build/libs/gate-server.jar app.jar
+COPY --from=jar /out/app.jar app.jar
 USER gate
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

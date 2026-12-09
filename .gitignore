@@ -6,6 +6,8 @@
 # Gradle / Java
 .gradle/
 build/
+# CI가 미리 만든 jar (Docker 이미지에 복사만 함)
+ci-jars/
 !gradle/wrapper/gradle-wrapper.jar
 *.class
 *.log

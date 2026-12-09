@@ -6,7 +6,7 @@ dependencies {
     implementation(project(":gate-pkg")) // git 변경 파일 읽기(GitReader) 재사용
     implementation(platform(libs.spring.boot.bom))
     implementation("tools.jackson.core:jackson-databind")
-    // 공식 Anthropic Java SDK (2026-10-23 공개 3.3.0으로 고정: 2주 이상 된 최신판, 공식 그룹 com.anthropic)
+    // 공식 Anthropic Java SDK (버전 고정, 공개 후 2주 이상 지난 판만 올린다. 공식 그룹 com.anthropic)
     implementation("com.anthropic:anthropic-java:3.6.0")
     // SDK가 끌고 오는 opentelemetry-api를 Spring Boot BOM이 1.62.0으로 고정한다. 그 버전에는 알려진 취약점이 있어
     // (GHSA-ccrj-gw8r-854m / CVE-2026-118259, W3C tracestate 파싱 CPU 과다, 1.67.0에서 수정) OpenTelemetry BOM으로 올린다.

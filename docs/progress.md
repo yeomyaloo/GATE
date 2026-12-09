@@ -82,6 +82,10 @@ gate-pkg는 "새로 들어오는 순간"만 검사한다. 이미 들어와 있�
 - **Temurin 이미지는 손으로:** 주 버전을 제외하자 Dependabot이 `17-jdk-alpine-3.21`(Alpine 3.24→3.21로 **내리기**)을 제안했다(#9·#10). 태그 형식을 제대로 읽지 못해 Temurin은 Dependabot 대상에서 완전히 뺐다. #2·#4·#9·#10은 Dependabot이 스스로 닫았고, #6(Semgrep)은 사용자 요청으로 닫았다
 - **남은 PR:** #3(redis 8.8.4→8.10.2), #5(Actions 2개), #7(Gradle 3개), #8(npm 6개, 대시보드). 모든 CI와 gate-pkg 검사(#8의 새 버전 검사 포함) 통과 → 2026-11-23 사용자 요청으로 4개 모두 병합(Gradle 9.8.2→9.9.0 체크섬이 공식 값과 일치함을 확인, Anthropic SDK 3.6.0, OWASP Sanitizer 20261107.1 포함). 병합 뒤 main CI 성공, Java 172개 OSV 재검사 0건
 - **CI:** 같은 커밋에서 gate-server 이미지 빌드가 Maven 중앙 저장소의 요청 제한(429)으로 실패했다(이미지 안의 Gradle은 빈 캐시로 받는다). `docker compose up --build` 두 곳에 재시도(최대 3번, 대기 60·120초)를 넣었다
+- **429 근본 해결 (2026-12-09):** 2주차 Dependabot PR 5개 중 #16(postgres 18.6→18.7)이 재시도 3번 모두 같은 429로 실패했다(postgres 변경과 무관). 재시도로는 부족해 CI 구조를 바꿨다
+  - CI `compose-smoke`는 실행기에서 **캐시된 Gradle**(setup-gradle)로 gate-server·gate-lab jar를 먼저 만들고(화면 빌드 포함), 이미지는 `ci-jars/`의 jar를 **복사만** 한다. 이미지 빌드가 Maven 중앙 저장소에 접속하지 않는다
+  - Dockerfile에 `JAR_SOURCE` 인자 추가: `build`(기본, 로컬 `docker compose up --build`는 그대로 이미지 안에서 처음부터 빌드) / `prebuilt`(CI). compose는 `GATE_JAR_SOURCE` 환경 변수로 고른다
+  - 매주 정기 실행만 이미지 안에서 처음부터 빌드해 Dockerfile 자체도 계속 검증한다. 재시도 반복은 그대로 둔다
 
 ### 다음 할 일
 남은 선택 작업: 4단계 AI 측정(사용자 API 키 준비 시)
